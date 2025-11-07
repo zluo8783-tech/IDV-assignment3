@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>D3.js Replication Notes (Chart 1/5/7/8/11)</title>
+<style>
+  :root{
+    --bg:#eaf0f0; --card:#ffffff; --ink:#1c1f23; --muted:#5e6872;
+    --accent:#0e7a86; --border:#e3e8ea;
+  }
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:16px/1.65 "SF Pro Text","Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,Arial,sans-serif}
+  .wrap{max-width:1080px;margin:28px auto;padding:0 20px}
+  header{display:flex;gap:18px;align-items:center;margin-bottom:18px}
+  .badge{background:var(--accent);color:#fff;border-radius:999px;padding:4px 10px;font-size:12px;letter-spacing:.3px}
+  h1{font-weight:700;font-size:28px;margin:0}
+  .grid{display:grid;grid-template-columns:280px 1fr;gap:22px}
+  nav{position:sticky;top:18px;align-self:start}
+  nav .card{padding:14px}
+  nav a{display:block;color:var(--ink);text-decoration:none;padding:8px 10px;border-radius:8px}
+  nav a:hover{background:#f4f6f7}
+  section{scroll-margin-top:16px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 10px 24px rgba(0,0,0,.05)}
+  .card h2,.card h3{margin:0 0 10px 0}
+  .prose{padding:18px 20px}
+  .prose h2{font-size:22px;margin-top:2px}
+  .prose h3{font-size:18px;margin-top:18px;color:#0a0a0a}
+  .prose p{margin:10px 0}
+  .prose ul{margin:8px 0 12px 1.2em}
+  .prose li{margin:4px 0}
+  .tag{display:inline-block;background:#eef6f7;color:#13626b;border:1px solid #d3e8ea;padding:2px 8px;border-radius:999px;font-size:12px;margin-right:6px}
+  figure{margin:16px 0 22px}
+  figcaption{color:var(--muted);font-size:13px;margin-top:6px}
+  .frame{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:#fff}
+  iframe{width:100%;min-height:520px;border:0;display:block;background:#fff}
+  .note{color:var(--muted);font-size:13px}
+  .k{font-variant-numeric:lining-nums tabular-nums}
+  footer{color:var(--muted);font-size:13px;margin:28px 0 10px}
+  @media (max-width:1024px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="badge">Assignment 3 · Notes</div>
+      <h1>D3.js Replication — Approach · Steps · Key Decisions (with previews)</h1>
+    </header>
+
+    <div class="grid">
+      <!-- Left sidebar (TOC) -->
+      <nav>
+        <div class="card">
+          <strong style="display:block;margin:6px 0 10px 8px;">Contents</strong>
+          <a href="#overview">Overall Strategy</a>
+          <a href="#chart1">Chart 1 · Vector space</a>
+          <a href="#chart5">Chart 5 · Math plots</a>
+          <a href="#chart7">Chart 7 · Venn</a>
+          <a href="#chart8">Chart 8 · Simple bars</a>
+          <a href="#chart11">Chart 11 · Function</a>
+          <a href="#chat">Collaboration tips with ChatGPT</a>
+        </div>
+      </nav>
+
+      <!-- Main content -->
+      <main>
+
+        <!-- Overview -->
+        <section id="overview" class="card prose">
+          <h2>Overall strategy (build the scaffold first, then fill in details)</h2>
+          <ul>
+            <li><span class="tag">Unified scaffold</span> Each chart uses a single-file <code>HTML + SVG + D3 v7</code> template with fixed canvas/margins/grid/frame/title, so layout is reusable.</li>
+            <li><span class="tag">Data → geometry</span> Translate visual requirements into scales and geometric constraints—peaks, intercepts, breakpoints, equal radii/spacing—parameterized via constants/functions.</li>
+            <li><span class="tag">Visible first, polish later</span> Draw the main shape first, then labels/legend/grid/shadows/dashes, and finally transitions and at least one interaction.</li>
+            <li><span class="tag">Validate & calibrate</span> Compare against the reference: positions/shapes/shaded regions/alignment (e.g., snapping to grid points). Encode these as parameters to avoid drift.</li>
+          </ul>
+          <p class="note">Each section below lists: challenges → steps → key decisions, and provides a preview.</p>
+        </section>
+
+        <!-- Chart 1 -->
+        <section id="chart1" class="card prose">
+          <h2>Chart 1 · Vector space (grid + parallelogram + dashed diagonals)</h2>
+          <h3>Challenges</h3>
+          <ul>
+            <li>All four vertices must lie on <strong>grid intersections</strong>, and the horizontal edges must sit exactly on grid lines.</li>
+            <li>Both diagonals are <strong>dashed with arrows pointing top → bottom</strong>; vertex labels use superscript/subscript <span class="k">e₂^α / e₁^α / e₂^β / e₁^β</span>.</li>
+          </ul>
+          <h3>Steps</h3>
+          <ul>
+            <li>Define vertices in “grid coordinates”: horizontal length <strong>3 cells</strong>; diagonal as the <strong>2×2</strong> square’s diagonal (length <span class="k">2√2</span>).</li>
+            <li>Use <strong>integer-cell translation</strong> to center (snap to grid) so vertices remain on intersections.</li>
+            <li>Diagonals use <code>&lt;marker&gt;</code> arrows + stroke-dash animation via total path length; labels composed with multiple <code>&lt;tspan&gt;</code> for super/subscripts.</li>
+            <li>Interaction: hover near each vertex (invisible hotspots) to highlight adjacent edges and the corresponding diagonal, with tooltip for grid coords and edge lengths.</li>
+          </ul>
+          <h3>Key decision</h3>
+          <p>“Snap-to-grid centering” satisfies both centering and exact alignment. Interactions use invisible hotspots (no visible dots) to keep visuals clean.</p>
+
+          <figure class="frame">
+            <iframe src="chart1.html" title="Chart 1"></iframe>
+            <figcaption>Preview (loads from <code>chart1.html</code> in the same directory)</figcaption>
+          </figure>
+        </section>
+
+        <!-- Chart 5 -->
+        <section id="chart5" class="card prose">
+          <h2>Chart 5 · Math plots (left: dashed box shift; right: same-shaped gentle-to-steep curves)</h2>
+          <h3>Challenges</h3>
+          <ul>
+            <li>Left: two horizontal reference levels <em>(High) p₂</em> and <em>(Low) p₁</em>; the first dashed box has purple translucent fill and smoothly moves to the right.</li>
+            <li>Right: solid and dashed green curves are <strong>same-shaped</strong> (gentle before 0.5, steeper after), both starting slightly away from the y-axis.</li>
+          </ul>
+          <h3>Steps</h3>
+          <ul>
+            <li>Left: manually compose tick marks and math-like labels; group the first dashed box + fill in a single <code>&lt;g&gt;</code> and animate via <code>transform</code>.</li>
+            <li>Right: use a <strong>two-piece quadratic</strong> function family with continuity at <span class="k">x=0.5</span>; derive the dashed curve by a constant vertical offset.</li>
+            <li>Add hover highlight, moving dot and tooltip.</li>
+          </ul>
+          <h3>Key decision</h3>
+          <p>Parameterize “gentle→steep” using a two-piece quadratic for stable shape control; animate the left box as a whole to keep stroke/fill in sync.</p>
+
+          <figure class="frame">
+            <iframe src="chart5.html" title="Chart 5"></iframe>
+            <figcaption>Preview (<code>chart5.html</code>)</figcaption>
+          </figure>
+        </section>
+
+        <!-- Chart 7 -->
+        <section id="chart7" class="card prose">
+          <h2>Chart 7 · Venn (near-equal pairwise overlaps + outer labels + intersection highlight)</h2>
+          <h3>Challenges</h3>
+          <ul>
+            <li>Three circles with near-equal pairwise overlap; triple-overlap neither too small nor too large; all set labels outside the circles.</li>
+            <li>Roman numerals I–VII placed in correct regions; hover highlights the corresponding intersection.</li>
+          </ul>
+          <h3>Steps</h3>
+          <ul>
+            <li>Use <strong>same radius</strong> circles positioned at the vertices of an <strong>equilateral triangle</strong>; clamp top label with a minimal y to avoid leaving the canvas.</li>
+            <li>Highlight intersections via <strong>SVG mask stacking</strong> (mask A + draw B ⇒ A∩B; triple overlap via nested masks).</li>
+            <li>Fine-tune numeral positions; place all set names outside with appropriate text anchors.</li>
+          </ul>
+          <h3>Key decision</h3>
+          <p>“Equal radius + equilateral triangle” is a simple, controllable layout for near-equal overlaps; masking avoids complex boolean path ops.</p>
+
+          <figure class="frame">
+            <iframe src="chart7.html" title="Chart 7"></iframe>
+            <figcaption>Preview (<code>chart7.html</code>)</figcaption>
+          </figure>
+        </section>
+
+        <!-- Chart 8 -->
+        <section id="chart8" class="card prose">
+          <h2>Chart 8 · Simple bars (gold filled + gold dashed-outline bars)</h2>
+          <h3>Challenges</h3>
+          <ul>
+            <li>Within one group, both filled bars and dashed-outline bars; value labels on top; transitions and hover feedback.</li>
+            <li>Avoid “blank page” pitfalls due to CDN/bundler differences.</li>
+          </ul>
+          <h3>Steps</h3>
+          <ul>
+            <li>Draw grid/frame first; animate filled bars growing from bottom; enter dashed-outline bars with a delay; place value labels for both.</li>
+            <li>Hover highlight; in <code>window.onload</code>, explicitly check <code>window.d3</code> and show a friendly message if D3 is not loaded.</li>
+          </ul>
+          <h3>Key decision</h3>
+          <p>Use two band widths (e.g., 0.6 vs. 0.3) for visual hierarchy; handle “load failure” explicitly to prevent blank pages during demos.</p>
+
+          <figure class="frame">
+            <iframe src="chart8.html" title="Chart 8"></iframe>
+            <figcaption>Preview (<code>chart8.html</code>)</figcaption>
+          </figure>
+        </section>
+
+        <!-- Chart 11 -->
+        <section id="chart11" class="card prose">
+          <h2>Chart 11 · Function (two density curves + vertical thresholds + shaded regions)</h2>
+          <h3>Challenges</h3>
+          <ul>
+            <li>Yellow curve stays at 0 for <span class="k">x ≈ less than -1</span>, then smoothly lifts; yellow peak at <span class="k">x=0</span> and below 0.25.</li>
+            <li>Blue peak at <span class="k">x=2</span> and slightly below 0.25; two vertical dashed lines straddle <span class="k">x≈1</span> (left one closer to 1).</li>
+            <li>Shading rule: yellow area after the left line + blue area before the right line; overlapping region appears darker.</li>
+          </ul>
+          <h3>Steps</h3>
+          <ul>
+            <li>Yellow curve via a <strong>piecewise</strong> function (zero left segment, linear lift, then a Gaussian scaled/shifted for continuity); blue curve as a Gaussian scaled to target peak.</li>
+            <li>Sample points to build three areas: yellow (≥ tL), blue (≤ tR), and overlap <span class="k">min(y<sub>yellow</sub>, y<sub>blue</sub>)</span>; draw the two dashed thresholds.</li>
+            <li>Interaction: moving dots, crosshair, tooltip that reports (x, y<sub>yellow</sub>, y<sub>blue</sub>).</li>
+          </ul>
+          <h3>Key decision</h3>
+          <p>Make all visual constraints explicit (peaks, knee, threshold positions, y-maximum) for stable shape; use sampled segments for shading instead of clip paths.</p>
+
+          <figure class="frame">
+            <iframe src="chart11.html" title="Chart 11"></iframe>
+            <figcaption>Preview (<code>chart11.html</code>)</figcaption>
+          </figure>
+        </section>
+
+        <!-- ChatGPT collaboration -->
+        <section id="chat" class="card prose">
+          <h2>Collaboration tips with ChatGPT (brief)</h2>
+          <ul>
+            <li><strong>Concrete, verifiable feedback</strong>: e.g., “two dashed lines straddle 1 and the left is closer,” “both peaks below 0.25.” Turn verbal cues into measurable parameters.</li>
+            <li><strong>Iterate to converge</strong>: shape → key points (peaks, knees, alignment) → interactions; change one or two aspects per iteration to avoid regressions.</li>
+            <li><strong>Robustness</strong>: add a D3 load check to avoid blank pages; clamp top label y in the Venn so it never leaves the canvas.</li>
+            <li><strong>Reusable code</strong>: unified template and functions (piecewise curves, mask intersections, snap-to-grid centering) to reduce duplication.</li>
+          </ul>
+          <p class="note">For submission, put this page together with the 5 chart files in the same folder, or host via any static site service.</p>
+        </section>
+
+        <footer>© Notes for Assignment 3 — D3.js Chart Replication</footer>
+      </main>
+    </div>
+  </div>
+
+<script>
+  // If same-origin, auto-fit iframe height to its content; otherwise keep the default min height.
+  document.querySelectorAll('iframe').forEach(fr => {
+    fr.addEventListener('load', () => {
+      try{
+        const h = fr.contentWindow.document.body.scrollHeight;
+        if(h && Number.isFinite(h)) fr.style.minHeight = Math.max(520, h) + 'px';
+      }catch(e){/* cross-origin: ignore */}
+    });
+  });
+</script>
+</body>
+</html>
